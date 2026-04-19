@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Clock">
+  <title>Flip Clock</title>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: #111;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      user-select: none;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ── 레이아웃 ── */
+    .fc-row {
+      display: flex;
+      align-items: center;
+      gap: clamp(6px, 1.5vw, 18px);
+    }
+
+    .fc-sep {
+      font-size: clamp(36px, 6.5vw, 80px);
+      font-weight: 700;
+      color: #3a3a3a;
+      font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      line-height: 1;
+      margin: 0 clamp(2px, 0.4vw, 6px);
+      margin-bottom: clamp(12px, 2vw, 20px);
+    }
+
+    .fc-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(6px, 1vw, 12px);
+    }
+
+    .fc-label {
+      font-size: clamp(10px, 1.3vw, 15px);
+      letter-spacing: 0.2em;
+      color: #3a3a3a;
+      font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      font-weight: 400;
+    }
+
+    .fc-pair { display: flex; gap: clamp(4px, 0.7vw, 7px); }
+
+    /* ── 카드 ── */
+    .fc-card {
+      position: relative;
+      width: clamp(58px, 9.5vw, 112px);
+      height: clamp(72px, 11.8vw, 140px);
+      perspective: 500px;
+      border-radius: clamp(6px, 0.9vw, 10px);
+      box-shadow: 0 6px 28px rgba(0,0,0,0.7);
+    }
+
+    /* ── 정적 패널 ── */
+    .fc-card .p-top,
+    .fc-card .p-bot {
+      position: absolute;
+      left: 0; right: 0;
+      height: 50%;
+      overflow: hidden;
+      background: #2b2b2b;
+    }
+    .fc-card .p-top {
+      top: 0;
+      border-radius: clamp(6px,.9vw,10px) clamp(6px,.9vw,10px) 0 0;
+      border-bottom: 1.5px solid #111;
+    }
+    .fc-card .p-bot {
+      bottom: 0;
+      border-radius: 0 0 clamp(6px,.9vw,10px) clamp(6px,.9vw,10px);
+    }
+
+    /* digit-wrap: 카드 전체 높이 기준으로 숫자를 중앙에 놓고 절반만 노출 */
+    .fc-card .p-top .dw {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 200%;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .fc-card .p-bot .dw {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 200%;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .fc-card .dw span {
+      font-size: clamp(52px, 8.5vw, 104px);
+      font-weight: 700;
+      color: #f0f0f0;
+      font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      line-height: 1;
+      display: block;
+    }
+
+    /* ── 애니메이션 플랩 ── */
+    .fc-card .f-top,
+    .fc-card .f-bot {
+      position: absolute;
+      left: 0; right: 0;
+      height: 50%;
+      overflow: hidden;
+      z-index: 5;
+    }
+    .fc-card .f-top {
+      top: 0;
+      background: #383838;
+      border-radius: clamp(6px,.9vw,10px) clamp(6px,.9vw,10px) 0 0;
+      border-bottom: 1.5px solid #111;
+      transform-origin: bottom center;
+    }
+    .fc-card .f-bot {
+      bottom: 0;
+      background: #2e2e2e;
+      border-radius: 0 0 clamp(6px,.9vw,10px) clamp(6px,.9vw,10px);
+      transform-origin: top center;
+      transform: rotateX(90deg);
+    }
+    .fc-card .f-top .dw {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 200%;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .fc-card .f-bot .dw {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 200%;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .fc-card .f-top.go { animation: flipTop 0.28s ease-in forwards; }
+    .fc-card .f-bot.go { animation: flipBot 0.28s ease-out 0.28s forwards; }
+
+    @keyframes flipTop {
+      from { transform: rotateX(0deg); }
+      to   { transform: rotateX(-90deg); }
+    }
+    @keyframes flipBot {
+      from { transform: rotateX(90deg); }
+      to   { transform: rotateX(0deg); }
+    }
+
+    /* ── 날짜 ── */
+    .fc-date {
+      margin-top: clamp(20px, 3.5vw, 44px);
+      font-size: clamp(12px, 1.6vw, 20px);
+      color: #3a3a3a;
+      letter-spacing: 0.16em;
+      font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      font-weight: 300;
+    }
+
+    /* ── 전체화면 버튼 (Safari 브라우저 내에서만 표시) ── */
+    #fs-btn {
+      position: fixed;
+      bottom: clamp(14px, 2.5vw, 28px);
+      right: clamp(14px, 2.5vw, 28px);
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 8px;
+      padding: 8px 16px;
+      color: rgba(255,255,255,0.35);
+      font-size: 12px;
+      font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      cursor: pointer;
+      letter-spacing: 0.08em;
+    }
+    @media all and (display-mode: standalone) {
+      #fs-btn { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="fc-row">
+    <div class="fc-group">
+      <div class="fc-pair" id="fc-h"></div>
+      <div class="fc-label">시</div>
+    </div>
+    <div class="fc-sep">:</div>
+    <div class="fc-group">
+      <div class="fc-pair" id="fc-m"></div>
+      <div class="fc-label">분</div>
+    </div>
+    <div class="fc-sep">:</div>
+    <div class="fc-group">
+      <div class="fc-pair" id="fc-s"></div>
+      <div class="fc-label">초</div>
+    </div>
+  </div>
+
+  <div class="fc-date" id="fc-date"></div>
+
+  <button id="fs-btn" onclick="goFullscreen()">전체화면</button>
+
+  <script>
+    /* ── Wake Lock: 화면 꺼짐 방지 ── */
+    async function keepAwake() {
+      try { await navigator.wakeLock.request('screen'); } catch(e) {}
+    }
+    keepAwake();
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') keepAwake();
+    });
+
+    /* ── 전체화면 ── */
+    function goFullscreen() {
+      const el = document.documentElement;
+      const req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (req) req.call(el);
+    }
+
+    /* ── 카드 생성 ── */
+    function makeCard() {
+      const c = document.createElement('div');
+      c.className = 'fc-card';
+      c.innerHTML =
+        '<div class="p-top"><div class="dw"><span>0</span></div></div>' +
+        '<div class="p-bot"><div class="dw"><span>0</span></div></div>' +
+        '<div class="f-top"><div class="dw"><span>0</span></div></div>' +
+        '<div class="f-bot"><div class="dw"><span>0</span></div></div>';
+      return c;
+    }
+
+    function makePair(id) {
+      const wrap = document.getElementById(id);
+      const pair = [makeCard(), makeCard()];
+      pair.forEach(c => wrap.appendChild(c));
+      return pair;
+    }
+
+    /* ── 플립 애니메이션 ── */
+    function flipTo(card, next) {
+      const s = String(next);
+      const pTopS = card.querySelector('.p-top .dw span');
+      const pBotS = card.querySelector('.p-bot .dw span');
+      const fTop  = card.querySelector('.f-top');
+      const fBot  = card.querySelector('.f-bot');
+      const fTopS = fTop.querySelector('span');
+      const fBotS = fBot.querySelector('span');
+
+      const cur = pBotS.textContent;
+      if (cur === s) return;
+
+      pTopS.textContent = s;      // 상단 패널: 새 값 (플랩 뒤에서 대기)
+      fTopS.textContent = cur;    // 상단 플랩: 기존 값 (접혀 내려감)
+      fBotS.textContent = s;      // 하단 플랩: 새 값 (펼쳐짐)
+
+      fTop.classList.remove('go');
+      fBot.classList.remove('go');
+      void fTop.offsetWidth;
+      fTop.classList.add('go');
+      fBot.classList.add('go');
+
+      setTimeout(() => {
+        pBotS.textContent = s;
+        fTop.classList.remove('go');
+        fTopS.textContent = s;
+        fBot.classList.remove('go');
+      }, 700);
+    }
+
+    function setDigits(pair, two) {
+      flipTo(pair[0], two[0]);
+      flipTo(pair[1], two[1]);
+    }
+
+    /* ── 시계 루프 ── */
+    const hP = makePair('fc-h');
+    const mP = makePair('fc-m');
+    const sP = makePair('fc-s');
+    const days = ['일','월','화','수','목','금','토'];
+    let ph = '', pm = '', ps = '';
+
+    function tick() {
+      const n = new Date();
+      const h = String(n.getHours()).padStart(2,'0');
+      const m = String(n.getMinutes()).padStart(2,'0');
+      const s = String(n.getSeconds()).padStart(2,'0');
+
+      if (h !== ph) { setDigits(hP, h); ph = h; }
+      if (m !== pm) { setDigits(mP, m); pm = m; }
+      if (s !== ps) { setDigits(sP, s); ps = s; }
+
+      document.getElementById('fc-date').textContent =
+        n.getFullYear() + '년 ' + (n.getMonth()+1) + '월 ' +
+        n.getDate() + '일 (' + days[n.getDay()] + ')';
+    }
+
+    tick();
+    setInterval(tick, 1000);
+  </script>
+</body>
+</html>
